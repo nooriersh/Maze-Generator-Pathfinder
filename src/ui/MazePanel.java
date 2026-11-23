@@ -30,7 +30,7 @@ public class MazePanel extends JPanel {
     private int offsetX;
     private int offsetY;
 
-    private final int padding = 20;
+    private final int padding = 35;
 
     private Consumer<String> statusListener;
 
@@ -38,28 +38,39 @@ public class MazePanel extends JPanel {
     private boolean[][] visitedCells;
     private boolean[][] solutionPath;
 
-    // Pixel-art colours
+    // Garden colours
     private static final Color WALL_DARK =
-        new Color(57, 82, 65);
+        new Color(45, 72, 49);
 
     private static final Color WALL_LIGHT =
-        new Color(120, 145, 105);
+        new Color(137, 158, 111);
 
     private static final Color MOSS =
-        new Color(77, 108, 68);
+        new Color(91, 127, 72);
 
     private static final Color PATH_LIGHT =
-        new Color(242, 229, 197);
+        new Color(250, 239, 208);
 
     private static final Color PATH_DARK =
-        new Color(196, 177, 141);
+        new Color(183, 160, 119);
 
-    // New pathfinding colours
     private static final Color VISITED_COLOR =
-        new Color(151, 177, 126);
+        new Color(151, 190, 126);
 
     private static final Color SOLUTION_COLOR =
-        new Color(224, 177, 91);
+        new Color(235, 184, 85);
+
+    private static final Color FLOWER_PINK =
+        new Color(222, 148, 158);
+
+    private static final Color FLOWER_YELLOW =
+        new Color(235, 205, 111);
+
+    private static final Color FLOWER_WHITE =
+        new Color(239, 231, 203);
+
+    private static final Color GRASS_COLOR =
+        new Color(113, 151, 91);
 
     public MazePanel(Maze maze) {
 
@@ -72,7 +83,8 @@ public class MazePanel extends JPanel {
             new boolean[maze.getRows()][maze.getCols()];
 
         setBackground(Theme.BACKGROUND);
-        setPreferredSize(new Dimension(600, 500));
+
+        setPreferredSize(new Dimension(750, 550));
 
         addMouseListener(new MouseAdapter() {
 
@@ -89,7 +101,9 @@ public class MazePanel extends JPanel {
                 int y = e.getY() - offsetY;
 
                 if (x < 0 || y < 0) {
-                    updateStatus("Please click inside the maze.");
+                    updateStatus(
+                        "Please click inside the maze."
+                    );
                     return;
                 }
 
@@ -99,7 +113,9 @@ public class MazePanel extends JPanel {
                 if (row >= maze.getRows()
                         || col >= maze.getCols()) {
 
-                    updateStatus("Please click inside the maze.");
+                    updateStatus(
+                        "Please click inside the maze."
+                    );
                     return;
                 }
 
@@ -116,76 +132,117 @@ public class MazePanel extends JPanel {
                     if (selectionMode.equals("START")) {
 
                         maze.setStart(row, col);
+
                         clearPathfinding();
-                        updateStatus("Start position updated.");
+
+                        updateStatus(
+                            "Start position updated!"
+                        );
 
                     } else if (selectionMode.equals("END")) {
 
                         maze.setEnd(row, col);
+
                         clearPathfinding();
-                        updateStatus("End position updated.");
+
+                        updateStatus(
+                            "Destination updated!"
+                        );
                     }
 
                     selectionMode = "";
+
                     repaint();
 
                 } catch (IllegalArgumentException ex) {
+
                     updateStatus(ex.getMessage());
+
                 }
             }
         });
     }
 
-    // Select Start
+    // ==========================================
+    // SELECT START
+    // ==========================================
+
     public void selectStart() {
 
         selectionMode = "START";
-        updateStatus("Select a cell for START.");
+
+        updateStatus(
+            "Choose an open cell for START."
+        );
+
     }
 
-    // Select End
+    // ==========================================
+    // SELECT END
+    // ==========================================
+
     public void selectEnd() {
 
         selectionMode = "END";
-        updateStatus("Select a cell for END.");
+
+        updateStatus(
+            "Choose an open cell for DESTINATION."
+        );
+
     }
 
-    // Receive results from BFS or DFS
+    // ==========================================
+    // PATHFINDER RESULTS
+    // ==========================================
+
     public void setPathfinderResult(Pathfinder result) {
 
         clearPathfinding();
 
         if (result == null) {
+
             repaint();
+
             return;
+
         }
 
-        // Store visited cells
+        // Mark visited cells
         for (Cell cell : result.getVisitedCells()) {
 
             int row = cell.getRow();
+
             int col = cell.getCol();
 
             if (isValidCell(row, col)) {
+
                 visitedCells[row][col] = true;
+
             }
         }
 
-        // Store final solution path
+        // Mark solution path
         for (Cell cell : result.getPath()) {
 
             int row = cell.getRow();
+
             int col = cell.getCol();
 
             if (isValidCell(row, col)) {
+
                 solutionPath[row][col] = true;
+
             }
         }
 
         repaint();
+
     }
 
-    // Clear previous visualization
+    // ==========================================
+    // CLEAR PATHFINDING
+    // ==========================================
+
     public void clearPathfinding() {
 
         for (int row = 0; row < maze.getRows(); row++) {
@@ -193,36 +250,54 @@ public class MazePanel extends JPanel {
             for (int col = 0; col < maze.getCols(); col++) {
 
                 visitedCells[row][col] = false;
+
                 solutionPath[row][col] = false;
+
             }
         }
 
         repaint();
+
     }
 
-    // Check whether coordinates are valid
+    // ==========================================
+    // VALID CELL CHECK
+    // ==========================================
+
     private boolean isValidCell(int row, int col) {
 
         return row >= 0
             && row < maze.getRows()
             && col >= 0
             && col < maze.getCols();
+
     }
+
+    // ==========================================
+    // STATUS LISTENER
+    // ==========================================
 
     public void setStatusListener(
             Consumer<String> listener) {
 
         statusListener = listener;
+
     }
 
     private void updateStatus(String message) {
 
         if (statusListener != null) {
+
             statusListener.accept(message);
+
         }
+
     }
 
-    // Calculate cell size dynamically
+    // ==========================================
+    // CELL SIZE CALCULATION
+    // ==========================================
+
     private void updateCellSize() {
 
         int availableWidth =
@@ -242,12 +317,23 @@ public class MazePanel extends JPanel {
             Math.min(cellWidth, cellHeight)
         );
 
-        int mazeWidth = maze.getCols() * cellSize;
-        int mazeHeight = maze.getRows() * cellSize;
+        int mazeWidth =
+            maze.getCols() * cellSize;
 
-        offsetX = (getWidth() - mazeWidth) / 2;
-        offsetY = (getHeight() - mazeHeight) / 2;
+        int mazeHeight =
+            maze.getRows() * cellSize;
+
+        offsetX =
+            (getWidth() - mazeWidth) / 2;
+
+        offsetY =
+            (getHeight() - mazeHeight) / 2;
+
     }
+
+    // ==========================================
+    // MAIN PAINT METHOD
+    // ==========================================
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -256,82 +342,285 @@ public class MazePanel extends JPanel {
 
         updateCellSize();
 
-        Graphics2D g2 = (Graphics2D) g.create();
+        Graphics2D g2 =
+            (Graphics2D) g.create();
 
-        // Keep artwork pixelated
+        // Pixel-art rendering
         g2.setRenderingHint(
             RenderingHints.KEY_ANTIALIASING,
             RenderingHints.VALUE_ANTIALIAS_OFF
         );
 
-        // First draw walls and pathways
+        g2.setRenderingHint(
+            RenderingHints.KEY_RENDERING,
+            RenderingHints.VALUE_RENDER_SPEED
+        );
+
+        // Garden background decorations
+        drawGardenBackground(g2);
+
+        // Maze outer shadow
+        g2.setColor(new Color(20, 38, 27));
+
+        g2.fillRect(
+            offsetX - 5,
+            offsetY - 5,
+            maze.getCols() * cellSize + 10,
+            maze.getRows() * cellSize + 10
+        );
+
+        // Draw walls and pathways
         for (int row = 0; row < maze.getRows(); row++) {
 
             for (int col = 0; col < maze.getCols(); col++) {
 
-                int x = offsetX + col * cellSize;
-                int y = offsetY + row * cellSize;
+                int x =
+                    offsetX + col * cellSize;
+
+                int y =
+                    offsetY + row * cellSize;
 
                 boolean isWall =
                     maze.getCell(row, col).isWall();
 
                 if (isWall) {
+
                     drawWall(g2, x, y, row, col);
+
                 } else {
+
                     drawPath(g2, x, y, row, col);
+
                 }
             }
         }
 
-        // Second draw visited cells and solution path
+        // Draw visited cells and solution
         for (int row = 0; row < maze.getRows(); row++) {
 
             for (int col = 0; col < maze.getCols(); col++) {
 
-                int x = offsetX + col * cellSize;
-                int y = offsetY + row * cellSize;
+                int x =
+                    offsetX + col * cellSize;
+
+                int y =
+                    offsetY + row * cellSize;
 
                 if (maze.getCell(row, col).isWall()) {
                     continue;
                 }
 
                 if (visitedCells[row][col]) {
+
                     drawVisitedCell(g2, x, y);
+
                 }
 
                 if (solutionPath[row][col]) {
+
                     drawSolutionCell(g2, x, y);
+
                 }
             }
         }
 
-        // Finally draw Start and End markers on top
+        // Draw Start and End markers last
         for (int row = 0; row < maze.getRows(); row++) {
 
             for (int col = 0; col < maze.getCols(); col++) {
 
-                int x = offsetX + col * cellSize;
-                int y = offsetY + row * cellSize;
+                int x =
+                    offsetX + col * cellSize;
+
+                int y =
+                    offsetY + row * cellSize;
 
                 if (row == maze.getStartRow()
                         && col == maze.getStartCol()) {
 
-                    drawMarker(g2, x, y, "S", Theme.START);
+                    drawMarker(
+                        g2, x, y, "S", Theme.START
+                    );
 
                 } else if (row == maze.getEndRow()
                         && col == maze.getEndCol()) {
 
-                    drawMarker(g2, x, y, "E", Theme.END);
+                    drawMarker(
+                        g2, x, y, "E", Theme.END
+                    );
+
                 }
             }
         }
 
+        // Selection instruction
+        if (!selectionMode.isEmpty()) {
+
+            drawSelectionMessage(g2);
+
+        }
+
         g2.dispose();
+
     }
 
-    // Draw explored cells
+    // ==========================================
+    // GARDEN BACKGROUND
+    // ==========================================
+
+    private void drawGardenBackground(Graphics2D g) {
+
+        g.setColor(Theme.BACKGROUND);
+
+        g.fillRect(
+            0, 0,
+            getWidth(),
+            getHeight()
+        );
+
+        // Pixel grass decorations
+        for (int i = 0; i < getWidth(); i += 65) {
+
+            for (int j = 20; j < getHeight(); j += 85) {
+
+                if ((i + j) % 3 == 0) {
+
+                    drawGrass(
+                        g,
+                        i + 10,
+                        j + 10
+                    );
+
+                }
+            }
+        }
+
+        // Pixel flowers in background corners
+        drawFlower(
+            g,
+            18,
+            30,
+            FLOWER_PINK
+        );
+
+        drawFlower(
+            g,
+            getWidth() - 38,
+            40,
+            FLOWER_YELLOW
+        );
+
+        drawFlower(
+            g,
+            35,
+            getHeight() - 35,
+            FLOWER_WHITE
+        );
+
+        drawFlower(
+            g,
+            getWidth() - 45,
+            getHeight() - 45,
+            FLOWER_PINK
+        );
+
+    }
+
+    // ==========================================
+    // PIXEL GRASS
+    // ==========================================
+
+    private void drawGrass(
+            Graphics2D g,
+            int x,
+            int y) {
+
+        g.setColor(GRASS_COLOR);
+
+        g.fillRect(x, y, 3, 9);
+
+        g.fillRect(x + 4, y - 4, 3, 10);
+
+        g.fillRect(x + 8, y + 1, 3, 8);
+
+        g.setColor(MOSS);
+
+        g.fillRect(x + 3, y + 7, 7, 3);
+
+    }
+
+    // ==========================================
+    // PIXEL FLOWERS
+    // ==========================================
+
+    private void drawFlower(
+            Graphics2D g,
+            int x,
+            int y,
+            Color flowerColor) {
+
+        int p = 4;
+
+        g.setColor(flowerColor);
+
+        g.fillRect(
+            x + p,
+            y,
+            p,
+            p
+        );
+
+        g.fillRect(
+            x,
+            y + p,
+            p,
+            p
+        );
+
+        g.fillRect(
+            x + p * 2,
+            y + p,
+            p,
+            p
+        );
+
+        g.fillRect(
+            x + p,
+            y + p * 2,
+            p,
+            p
+        );
+
+        // Flower centre
+        g.setColor(FLOWER_YELLOW);
+
+        g.fillRect(
+            x + p,
+            y + p,
+            p,
+            p
+        );
+
+        // Stem
+        g.setColor(GRASS_COLOR);
+
+        g.fillRect(
+            x + p + 1,
+            y + p * 3,
+            2,
+            p * 2
+        );
+
+    }
+
+    // ==========================================
+    // VISITED CELLS
+    // ==========================================
+
     private void drawVisitedCell(
-            Graphics2D g, int x, int y) {
+            Graphics2D g,
+            int x,
+            int y) {
 
         g.setColor(VISITED_COLOR);
 
@@ -341,6 +630,21 @@ public class MazePanel extends JPanel {
             cellSize
         );
 
+        if (cellSize >= 12) {
+
+            g.setColor(
+                new Color(184, 211, 152)
+            );
+
+            g.fillRect(
+                x + 2,
+                y + 2,
+                Math.max(1, cellSize / 4),
+                Math.max(1, cellSize / 5)
+            );
+
+        }
+
         g.setColor(Theme.BORDER);
 
         g.drawRect(
@@ -348,11 +652,17 @@ public class MazePanel extends JPanel {
             cellSize - 1,
             cellSize - 1
         );
+
     }
 
-    // Draw final solution path
+    // ==========================================
+    // SOLUTION PATH
+    // ==========================================
+
     private void drawSolutionCell(
-            Graphics2D g, int x, int y) {
+            Graphics2D g,
+            int x,
+            int y) {
 
         g.setColor(SOLUTION_COLOR);
 
@@ -364,9 +674,9 @@ public class MazePanel extends JPanel {
 
         if (cellSize >= 12) {
 
-            int pixel = Math.max(2, cellSize / 8);
+            int pixel =
+                Math.max(2, cellSize / 8);
 
-            // Small pixel highlight
             g.setColor(PATH_LIGHT);
 
             g.fillRect(
@@ -375,6 +685,18 @@ public class MazePanel extends JPanel {
                 pixel * 2,
                 pixel
             );
+
+            g.setColor(
+                new Color(196, 143, 57)
+            );
+
+            g.fillRect(
+                x + cellSize - 3 * pixel,
+                y + cellSize - 3 * pixel,
+                pixel,
+                pixel
+            );
+
         }
 
         g.setColor(Theme.BORDER);
@@ -384,21 +706,34 @@ public class MazePanel extends JPanel {
             cellSize - 1,
             cellSize - 1
         );
+
     }
 
-    // Moss-covered stone wall
+    // ==========================================
+    // MOSSY WALLS
+    // ==========================================
+
     private void drawWall(
-            Graphics2D g, int x, int y,
-            int row, int col) {
+            Graphics2D g,
+            int x,
+            int y,
+            int row,
+            int col) {
 
         g.setColor(Theme.WALL);
-        g.fillRect(x, y, cellSize, cellSize);
+
+        g.fillRect(
+            x, y,
+            cellSize,
+            cellSize
+        );
 
         if (cellSize >= 12) {
 
-            int pixel = Math.max(2, cellSize / 8);
+            int pixel =
+                Math.max(2, cellSize / 8);
 
-            // Stone highlight
+            // Top stone highlight
             g.setColor(WALL_LIGHT);
 
             g.fillRect(
@@ -408,7 +743,7 @@ public class MazePanel extends JPanel {
                 pixel
             );
 
-            // Dark stone shadow
+            // Bottom stone shadow
             g.setColor(WALL_DARK);
 
             g.fillRect(
@@ -418,7 +753,7 @@ public class MazePanel extends JPanel {
                 pixel
             );
 
-            // Small moss patches
+            // Moss patches
             if ((row * 7 + col * 11) % 4 == 0) {
 
                 g.setColor(MOSS);
@@ -429,10 +764,18 @@ public class MazePanel extends JPanel {
                     pixel * 2,
                     pixel
                 );
+
+                g.fillRect(
+                    x + pixel * 2,
+                    y + 3 * pixel,
+                    pixel,
+                    pixel
+                );
+
             }
+
         }
 
-        // Dark border
         g.setColor(Theme.BORDER);
 
         g.drawRect(
@@ -440,19 +783,32 @@ public class MazePanel extends JPanel {
             cellSize - 1,
             cellSize - 1
         );
+
     }
 
-    // Weathered garden pathway
+    // ==========================================
+    // STONE PATHWAYS
+    // ==========================================
+
     private void drawPath(
-            Graphics2D g, int x, int y,
-            int row, int col) {
+            Graphics2D g,
+            int x,
+            int y,
+            int row,
+            int col) {
 
         g.setColor(Theme.PATH);
-        g.fillRect(x, y, cellSize, cellSize);
+
+        g.fillRect(
+            x, y,
+            cellSize,
+            cellSize
+        );
 
         if (cellSize >= 12) {
 
-            int pixel = Math.max(2, cellSize / 9);
+            int pixel =
+                Math.max(2, cellSize / 9);
 
             // Light stone highlight
             g.setColor(PATH_LIGHT);
@@ -464,7 +820,7 @@ public class MazePanel extends JPanel {
                 pixel
             );
 
-            // Small weathered stone marks
+            // Weathered marks
             if ((row * 5 + col * 3) % 3 == 0) {
 
                 g.setColor(PATH_DARK);
@@ -475,7 +831,9 @@ public class MazePanel extends JPanel {
                     pixel,
                     pixel
                 );
+
             }
+
         }
 
         g.setColor(Theme.BORDER);
@@ -485,14 +843,22 @@ public class MazePanel extends JPanel {
             cellSize - 1,
             cellSize - 1
         );
+
     }
 
-    // Pixel-style Start and End markers
-    private void drawMarker(
-            Graphics2D g, int x, int y,
-            String label, Color color) {
+    // ==========================================
+    // START AND END MARKERS
+    // ==========================================
 
-        int inset = cellSize >= 12
+    private void drawMarker(
+            Graphics2D g,
+            int x,
+            int y,
+            String label,
+            Color color) {
+
+        int inset =
+            cellSize >= 12
             ? Math.max(1, cellSize / 10)
             : 0;
 
@@ -507,35 +873,117 @@ public class MazePanel extends JPanel {
         );
 
         // Coloured inner marker
-        int border = cellSize >= 12 ? 2 : 1;
+        int border =
+            cellSize >= 12 ? 2 : 1;
 
         g.setColor(color);
 
         g.fillRect(
             x + inset + border,
             y + inset + border,
-            Math.max(1, cellSize - 2 * inset - 2 * border),
-            Math.max(1, cellSize - 2 * inset - 2 * border)
+            Math.max(
+                1,
+                cellSize - 2 * inset - 2 * border
+            ),
+            Math.max(
+                1,
+                cellSize - 2 * inset - 2 * border
+            )
         );
 
-        // Draw S or E
-        g.setColor(Theme.BACKGROUND);
+        // Marker text
+        if (cellSize >= 10) {
 
-        g.setFont(new Font(
-            "Monospaced",
-            Font.BOLD,
-            Math.max(9, cellSize / 2)
-        ));
+            g.setColor(Theme.BACKGROUND);
 
-        FontMetrics fm = g.getFontMetrics();
+            g.setFont(
+                new Font(
+                    "Monospaced",
+                    Font.BOLD,
+                    Math.max(9, cellSize / 2)
+                )
+            );
 
-        int textX =
-            x + (cellSize - fm.stringWidth(label)) / 2;
+            FontMetrics fm =
+                g.getFontMetrics();
 
-        int textY =
-            y + (cellSize + fm.getAscent()
-                - fm.getDescent()) / 2;
+            int textX =
+                x + (cellSize - fm.stringWidth(label)) / 2;
 
-        g.drawString(label, textX, textY);
+            int textY =
+                y + (cellSize + fm.getAscent()
+                    - fm.getDescent()) / 2;
+
+            g.drawString(
+                label,
+                textX,
+                textY
+            );
+
+        }
+
     }
+
+    // ==========================================
+    // SELECTION MESSAGE
+    // ==========================================
+
+    private void drawSelectionMessage(
+            Graphics2D g) {
+
+        String message =
+            selectionMode.equals("START")
+            ? "SELECT START POSITION"
+            : "SELECT DESTINATION";
+
+        g.setFont(
+            new Font(
+                "Monospaced",
+                Font.BOLD,
+                13
+            )
+        );
+
+        FontMetrics fm =
+            g.getFontMetrics();
+
+        int width =
+            fm.stringWidth(message) + 24;
+
+        int height = 32;
+
+        int x =
+            (getWidth() - width) / 2;
+
+        int y = 10;
+
+        // Message background
+        g.setColor(Theme.WALL);
+
+        g.fillRect(
+            x, y,
+            width,
+            height
+        );
+
+        // Message border
+        g.setColor(Theme.TEXT);
+
+        g.drawRect(
+            x, y,
+            width,
+            height
+        );
+
+        // Message text
+        g.setColor(Theme.TEXT);
+
+        g.drawString(
+            message,
+            x + 12,
+            y + 21
+        );
+
+    }
+
 }

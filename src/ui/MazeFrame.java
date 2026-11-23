@@ -23,26 +23,42 @@ public class MazeFrame extends JFrame {
     private JScrollPane scrollPane;
     private JLabel statusLabel;
 
+    private JTextField rowsField;
+    private JTextField colsField;
+
+    private JComboBox<Difficulty> difficultyBox;
+    private JComboBox<String> algorithmBox;
+
     public MazeFrame() {
 
-        setTitle("Maze Generator and Path Finder");
+        setTitle("The Overgrown Maze");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
 
         getContentPane().setBackground(Theme.BACKGROUND);
 
-        // Create initial maze
+        // ================= INITIAL MAZE =================
+
         maze = new Maze(15, 15);
 
         generator = new MazeGenerator(maze);
         generator.generateMaze(Difficulty.MEDIUM);
 
-        // Header
+        // ================= HEADER =================
+
         JPanel headerPanel = new JPanel(new BorderLayout());
+
         headerPanel.setBackground(Theme.BACKGROUND);
 
         headerPanel.setBorder(
-            BorderFactory.createEmptyBorder(8, 20, 5, 20)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(
+                    0, 0, 2, 0, Theme.WALL
+                ),
+                BorderFactory.createEmptyBorder(
+                    16, 20, 16, 20
+                )
+            )
         );
 
         JLabel titleLabel = new JLabel(
@@ -51,7 +67,7 @@ public class MazeFrame extends JFrame {
         );
 
         titleLabel.setFont(
-            new Font("Serif", Font.BOLD, 26)
+            new Font("Serif", Font.BOLD, 30)
         );
 
         titleLabel.setForeground(Theme.TEXT);
@@ -62,7 +78,7 @@ public class MazeFrame extends JFrame {
         );
 
         subtitleLabel.setFont(
-            new Font("SansSerif", Font.PLAIN, 11)
+            new Font("SansSerif", Font.PLAIN, 13)
         );
 
         subtitleLabel.setForeground(Theme.STONE);
@@ -72,19 +88,21 @@ public class MazeFrame extends JFrame {
 
         add(headerPanel, BorderLayout.NORTH);
 
-        // Status label
+        // ================= STATUS LABEL =================
+
         statusLabel = new JLabel(
-            "Ready to explore.",
+            "Ready to explore the garden.",
             SwingConstants.CENTER
         );
 
         statusLabel.setFont(
-            new Font("Monospaced", Font.PLAIN, 12)
+            new Font("Monospaced", Font.BOLD, 13)
         );
 
         statusLabel.setForeground(Theme.TEXT);
 
-        // Create maze panel
+        // ================= MAZE PANEL =================
+
         mazePanel = new MazePanel(maze);
 
         mazePanel.setStatusListener(
@@ -95,36 +113,57 @@ public class MazeFrame extends JFrame {
 
         add(scrollPane, BorderLayout.CENTER);
 
-        // Bottom section
+        // ================= BOTTOM PANEL =================
+
         JPanel bottomPanel = new JPanel(new BorderLayout());
+
         bottomPanel.setBackground(Theme.BACKGROUND);
 
-        // Control panel
-        JPanel controlPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 10, 12)
+        // ================= CONTROL PANEL =================
+
+        JPanel controlPanel = new JPanel();
+
+        controlPanel.setLayout(
+            new BoxLayout(
+                controlPanel,
+                BoxLayout.Y_AXIS
+            )
         );
 
         controlPanel.setBackground(Theme.PATH);
 
         controlPanel.setBorder(
-            BorderFactory.createEmptyBorder(4, 12, 4, 12)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(
+                    3, 0, 0, 0, Theme.WALL
+                ),
+                BorderFactory.createEmptyBorder(
+                    10, 12, 10, 12
+                )
+            )
         );
 
-        // Rows input
-        JLabel rowsLabel = createLabel("Rows:");
-        JTextField rowsField = createTextField("15");
+        // ================= INPUT FIELDS =================
 
-        // Columns input
-        JLabel colsLabel = createLabel("Columns:");
-        JTextField colsField = createTextField("15");
+        rowsField = createTextField("15");
 
-        // Difficulty dropdown
-        JLabel difficultyLabel = createLabel("Difficulty:");
+        colsField = createTextField("15");
 
-        JComboBox<Difficulty> difficultyBox =
-            createDifficultyBox();
+        // ================= DIFFICULTY =================
 
-        // Existing buttons
+        difficultyBox = createDifficultyBox();
+
+        // ================= ALGORITHM =================
+
+        String[] algorithms = {
+            "BFS",
+            "DFS"
+        };
+
+        algorithmBox = createAlgorithmBox(algorithms);
+
+        // ================= BUTTONS =================
+
         JButton generateButton =
             createButton("Generate Maze");
 
@@ -134,52 +173,97 @@ public class MazeFrame extends JFrame {
         JButton endButton =
             createButton("Set End");
 
-        // New pathfinding buttons
-        JButton bfsButton =
-            createButton("BFS");
-
-        JButton dfsButton =
-            createButton("DFS");
+        JButton runButton =
+            createButton("Run Search");
 
         JButton clearButton =
             createButton("Clear Path");
 
-        // Add controls
-        controlPanel.add(rowsLabel);
-        controlPanel.add(rowsField);
+        JButton instructionsButton =
+            createButton("How It Works");
 
-        controlPanel.add(colsLabel);
-        controlPanel.add(colsField);
+        // ================= SETTINGS ROW =================
 
-        controlPanel.add(difficultyLabel);
-        controlPanel.add(difficultyBox);
+        JPanel settingsRow = new JPanel(
+            new FlowLayout(
+                FlowLayout.CENTER,
+                12,
+                5
+            )
+        );
 
-        controlPanel.add(generateButton);
-        controlPanel.add(startButton);
-        controlPanel.add(endButton);
+        settingsRow.setBackground(Theme.PATH);
 
-        controlPanel.add(bfsButton);
-        controlPanel.add(dfsButton);
-        controlPanel.add(clearButton);
+        settingsRow.add(createLabel("ROWS"));
+        settingsRow.add(rowsField);
 
-        bottomPanel.add(controlPanel, BorderLayout.CENTER);
+        settingsRow.add(createLabel("COLUMNS"));
+        settingsRow.add(colsField);
 
-        // Status bar
-        JPanel statusPanel = new JPanel(new BorderLayout());
+        settingsRow.add(createLabel("DIFFICULTY"));
+        settingsRow.add(difficultyBox);
+
+        settingsRow.add(createLabel("ALGORITHM"));
+        settingsRow.add(algorithmBox);
+
+        // ================= ACTIONS ROW =================
+
+        JPanel actionsRow = new JPanel(
+            new GridLayout(1, 6, 9, 0)
+        );
+
+        actionsRow.setBackground(Theme.PATH);
+
+        actionsRow.add(generateButton);
+        actionsRow.add(startButton);
+        actionsRow.add(endButton);
+        actionsRow.add(runButton);
+        actionsRow.add(clearButton);
+        actionsRow.add(instructionsButton);
+
+        // ================= ADD CONTROL ROWS =================
+
+        controlPanel.add(settingsRow);
+        controlPanel.add(actionsRow);
+
+        bottomPanel.add(
+            controlPanel,
+            BorderLayout.CENTER
+        );
+
+        // ================= STATUS BAR =================
+
+        JPanel statusPanel = new JPanel(
+            new BorderLayout()
+        );
 
         statusPanel.setBackground(Theme.BACKGROUND);
 
         statusPanel.setBorder(
-            BorderFactory.createEmptyBorder(6, 10, 8, 10)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(
+                    2, 0, 0, 0, Theme.WALL
+                ),
+                BorderFactory.createEmptyBorder(
+                    10, 15, 10, 15
+                )
+            )
         );
 
-        statusPanel.add(statusLabel, BorderLayout.CENTER);
+        statusPanel.add(
+            statusLabel,
+            BorderLayout.CENTER
+        );
 
-        bottomPanel.add(statusPanel, BorderLayout.SOUTH);
+        bottomPanel.add(
+            statusPanel,
+            BorderLayout.SOUTH
+        );
 
         add(bottomPanel, BorderLayout.SOUTH);
 
-        // Generate Maze button
+        // ================= GENERATE MAZE =================
+
         generateButton.addActionListener(e -> {
 
             try {
@@ -192,7 +276,6 @@ public class MazeFrame extends JFrame {
                     colsField.getText().trim()
                 );
 
-                // Validate dimensions
                 if (rows < 5 || cols < 5
                         || rows % 2 == 0
                         || cols % 2 == 0
@@ -201,7 +284,9 @@ public class MazeFrame extends JFrame {
 
                     JOptionPane.showMessageDialog(
                         this,
-                        "Enter odd dimensions between 5 and 51."
+                        "Enter odd dimensions between 5 and 51.",
+                        "Invalid Maze Size",
+                        JOptionPane.WARNING_MESSAGE
                     );
 
                     return;
@@ -210,17 +295,14 @@ public class MazeFrame extends JFrame {
                 Difficulty selectedDifficulty =
                     (Difficulty) difficultyBox.getSelectedItem();
 
-                // Generate new maze
                 maze = new Maze(rows, cols);
 
                 generator = new MazeGenerator(maze);
 
                 generator.generateMaze(selectedDifficulty);
 
-                // Remove old maze display
                 remove(scrollPane);
 
-                // Create updated maze display
                 mazePanel = new MazePanel(maze);
 
                 mazePanel.setStatusListener(
@@ -231,7 +313,9 @@ public class MazeFrame extends JFrame {
 
                 add(scrollPane, BorderLayout.CENTER);
 
-                statusLabel.setText("A new maze awaits.");
+                statusLabel.setText(
+                    "A new garden maze awaits!"
+                );
 
                 revalidate();
                 repaint();
@@ -240,76 +324,373 @@ public class MazeFrame extends JFrame {
 
                 JOptionPane.showMessageDialog(
                     this,
-                    "Please enter valid numbers for rows and columns."
+                    "Please enter valid numbers for rows and columns.",
+                    "Invalid Input",
+                    JOptionPane.ERROR_MESSAGE
                 );
             }
         });
 
-        // Set Start button
+        // ================= SET START =================
+
         startButton.addActionListener(e -> {
+
             mazePanel.selectStart();
+
         });
 
-        // Set End button
+        // ================= SET END =================
+
         endButton.addActionListener(e -> {
+
             mazePanel.selectEnd();
+
         });
 
-        // BFS button
-        bfsButton.addActionListener(e -> {
-            runBFS();
+        // ================= RUN SEARCH =================
+
+        runButton.addActionListener(e -> {
+
+            String selectedAlgorithm =
+                (String) algorithmBox.getSelectedItem();
+
+            if ("BFS".equals(selectedAlgorithm)) {
+
+                runBFS();
+
+            } else if ("DFS".equals(selectedAlgorithm)) {
+
+                runDFS();
+
+            }
         });
 
-        // DFS button
-        dfsButton.addActionListener(e -> {
-            runDFS();
-        });
+        // ================= CLEAR PATH =================
 
-        // Clear Path button
         clearButton.addActionListener(e -> {
 
             mazePanel.clearPathfinding();
 
             statusLabel.setText(
-                "Pathfinding highlights cleared."
+                "Path cleared! Ready for a new search."
             );
+
         });
 
-        // Window settings
-        setSize(900, 700);
-        setMinimumSize(new Dimension(650, 500));
+        // ================= HOW IT WORKS =================
+
+        instructionsButton.addActionListener(
+            e -> showInstructions()
+        );
+
+        // ================= WINDOW SETTINGS =================
+
+        setSize(1200, 820);
+
+        setMinimumSize(
+            new Dimension(850, 650)
+        );
+
         setLocationRelativeTo(null);
+
         setVisible(true);
+
     }
 
-    // Run Breadth-First Search
+    // ==================================================
+    // HOW IT WORKS DIALOG
+    // ==================================================
+
+    private void showInstructions() {
+
+        JPanel content = new JPanel(
+            new BorderLayout(12, 15)
+        );
+
+        content.setBackground(Theme.PATH);
+
+        content.setBorder(
+            BorderFactory.createEmptyBorder(
+                20, 24, 20, 24
+            )
+        );
+
+        JLabel heading = new JLabel(
+            "HOW THE GARDEN MAZE WORKS",
+            SwingConstants.CENTER
+        );
+
+        heading.setFont(
+            new Font("Serif", Font.BOLD, 22)
+        );
+
+        heading.setForeground(Theme.BACKGROUND);
+
+        JTextArea instructions = new JTextArea();
+
+        instructions.setText(
+            "YOUR MISSION\n"
+            + "Find a safe route through the overgrown garden maze.\n\n"
+
+            + "STEP 1 - GENERATE YOUR MAZE\n"
+            + "Choose the number of rows, columns and difficulty.\n"
+            + "Click Generate Maze to create a new garden.\n\n"
+
+            + "STEP 2 - SELECT YOUR POSITIONS\n"
+            + "Click Set Start and select an open cell.\n"
+            + "Click Set End and select your destination.\n\n"
+
+            + "STEP 3 - CHOOSE YOUR ALGORITHM\n"
+            + "Select BFS or DFS from the algorithm dropdown.\n\n"
+
+            + "STEP 4 - EXPLORE THE GARDEN\n"
+            + "Click Run Search to start the pathfinding process.\n"
+            + "The algorithm explores available cells to find a route.\n\n"
+
+            + "STEP 5 - REACH YOUR DESTINATION\n"
+            + "The explored cells and final solution path are\n"
+            + "displayed using different colours.\n\n"
+
+            + "UNDERSTANDING THE ALGORITHMS\n\n"
+
+            + "BFS - BREADTH FIRST SEARCH\n"
+            + "Explores the maze level by level and finds the\n"
+            + "shortest path in an unweighted maze.\n\n"
+
+            + "DFS - DEPTH FIRST SEARCH\n"
+            + "Explores one route deeply before backtracking\n"
+            + "to explore other possible routes.\n\n"
+
+            + "GARDEN EXPLORER TIP\n"
+            + "Use Clear Path to remove previous search highlights.\n"
+            + "Try both algorithms and compare their results!"
+        );
+
+        instructions.setFont(
+            new Font("Monospaced", Font.PLAIN, 12)
+        );
+
+        instructions.setForeground(Theme.BACKGROUND);
+
+        instructions.setBackground(Theme.PATH);
+
+        instructions.setEditable(false);
+
+        instructions.setFocusable(false);
+
+        instructions.setLineWrap(true);
+
+        instructions.setWrapStyleWord(true);
+
+        JScrollPane instructionScroll =
+            new JScrollPane(instructions);
+
+        instructionScroll.setBorder(
+            BorderFactory.createLineBorder(
+                Theme.WALL, 2
+            )
+        );
+
+        instructionScroll.setPreferredSize(
+            new Dimension(490, 370)
+        );
+
+        JButton closeButton =
+            createButton("Let's Explore!");
+
+        closeButton.addActionListener(e -> {
+
+            Window window =
+                SwingUtilities.getWindowAncestor(content);
+
+            if (window != null) {
+                window.dispose();
+            }
+        });
+
+        JPanel footer = new JPanel(
+            new FlowLayout(FlowLayout.CENTER)
+        );
+
+        footer.setBackground(Theme.PATH);
+
+        footer.add(closeButton);
+
+        content.add(heading, BorderLayout.NORTH);
+
+        content.add(
+            instructionScroll,
+            BorderLayout.CENTER
+        );
+
+        content.add(footer, BorderLayout.SOUTH);
+
+        JOptionPane.showMessageDialog(
+            this,
+            content,
+            "Garden Explorer Guide",
+            JOptionPane.PLAIN_MESSAGE
+        );
+
+    }
+
+    // ==================================================
+    // COMPLETION SCREEN
+    // ==================================================
+
+    private void showCompletionDialog(
+        String algorithmName,
+        int visitedCount,
+        int pathLength
+    ) {
+
+        JPanel content = new JPanel(
+            new BorderLayout(10, 15)
+        );
+
+        content.setBackground(Theme.PATH);
+
+        content.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    Theme.WALL, 3
+                ),
+                BorderFactory.createEmptyBorder(
+                    22, 24, 22, 24
+                )
+            )
+        );
+
+        JLabel title = new JLabel(
+            "YOU FOUND THE GARDEN PATH!",
+            SwingConstants.CENTER
+        );
+
+        title.setFont(
+            new Font("Serif", Font.BOLD, 23)
+        );
+
+        title.setForeground(Theme.BACKGROUND);
+
+        JLabel subtitle = new JLabel(
+            "The overgrown maze has been conquered.",
+            SwingConstants.CENTER
+        );
+
+        subtitle.setFont(
+            new Font("SansSerif", Font.PLAIN, 15)
+        );
+
+        subtitle.setForeground(Theme.BACKGROUND);
+
+        JPanel stats = new JPanel(
+            new GridLayout(3, 1, 8, 8)
+        );
+
+        stats.setBackground(Theme.PATH);
+
+        stats.add(
+            createResultLabel(
+                "Algorithm used: " + algorithmName
+            )
+        );
+
+        stats.add(
+            createResultLabel(
+                "Cells explored: " + visitedCount
+            )
+        );
+
+        stats.add(
+            createResultLabel(
+                "Path length: " + pathLength
+            )
+        );
+
+        JPanel message = new JPanel(
+            new BorderLayout(8, 15)
+        );
+
+        message.setBackground(Theme.PATH);
+
+        message.add(title, BorderLayout.NORTH);
+
+        message.add(subtitle, BorderLayout.CENTER);
+
+        message.add(stats, BorderLayout.SOUTH);
+
+        content.add(message, BorderLayout.CENTER);
+
+        JOptionPane.showMessageDialog(
+            this,
+            content,
+            "Garden Adventure Completed!",
+            JOptionPane.PLAIN_MESSAGE
+        );
+
+    }
+
+    private JLabel createResultLabel(String text) {
+
+        JLabel label = new JLabel(
+            text,
+            SwingConstants.CENTER
+        );
+
+        label.setFont(
+            new Font("Monospaced", Font.BOLD, 14)
+        );
+
+        label.setForeground(Theme.BACKGROUND);
+
+        return label;
+
+    }
+
+    // ==================================================
+    // RUN BFS
+    // ==================================================
+
     private void runBFS() {
 
         mazePanel.clearPathfinding();
 
-        statusLabel.setText("BFS is exploring the maze...");
+        statusLabel.setText(
+            "BFS is exploring the garden..."
+        );
 
         Pathfinder result = BFS.findPath(maze);
 
         displayResult(result, "BFS");
+
     }
 
-    // Run Depth-First Search
+    // ==================================================
+    // RUN DFS
+    // ==================================================
+
     private void runDFS() {
 
         mazePanel.clearPathfinding();
 
-        statusLabel.setText("DFS is exploring the maze...");
+        statusLabel.setText(
+            "DFS is exploring the garden..."
+        );
 
         Pathfinder result = DFS.findPath(maze);
 
         displayResult(result, "DFS");
+
     }
 
-    // Display pathfinding results
+    // ==================================================
+    // DISPLAY RESULTS
+    // ==================================================
+
     private void displayResult(
-            Pathfinder result,
-            String algorithmName) {
+        Pathfinder result,
+        String algorithmName
+    ) {
 
         mazePanel.setPathfinderResult(result);
 
@@ -320,6 +701,7 @@ public class MazeFrame extends JFrame {
             );
 
             return;
+
         }
 
         int visitedCount =
@@ -338,6 +720,12 @@ public class MazeFrame extends JFrame {
                 + pathLength
             );
 
+            showCompletionDialog(
+                algorithmName,
+                visitedCount,
+                pathLength
+            );
+
         } else {
 
             statusLabel.setText(
@@ -345,13 +733,19 @@ public class MazeFrame extends JFrame {
                 + " | No path found. Visited: "
                 + visitedCount
             );
+
         }
+
     }
 
-    // Create maze scroll pane
+    // ==================================================
+    // SCROLL PANE
+    // ==================================================
+
     private JScrollPane createMazeScrollPane() {
 
-        JScrollPane pane = new JScrollPane(mazePanel);
+        JScrollPane pane =
+            new JScrollPane(mazePanel);
 
         pane.setBorder(
             BorderFactory.createEmptyBorder()
@@ -361,10 +755,18 @@ public class MazeFrame extends JFrame {
             Theme.BACKGROUND
         );
 
+        pane.getVerticalScrollBar().setUnitIncrement(20);
+
+        pane.getHorizontalScrollBar().setUnitIncrement(20);
+
         return pane;
+
     }
 
-    // Styled labels
+    // ==================================================
+    // LABEL STYLE
+    // ==================================================
+
     private JLabel createLabel(String text) {
 
         JLabel label = new JLabel(text);
@@ -376,15 +778,20 @@ public class MazeFrame extends JFrame {
         label.setForeground(Theme.BACKGROUND);
 
         return label;
+
     }
 
-    // Pixel-style text fields
+    // ==================================================
+    // TEXT FIELD STYLE
+    // ==================================================
+
     private JTextField createTextField(String text) {
 
-        JTextField field = new JTextField(text, 3);
+        JTextField field =
+            new JTextField(text, 3);
 
         field.setFont(
-            new Font("Monospaced", Font.BOLD, 13)
+            new Font("Monospaced", Font.BOLD, 14)
         );
 
         field.setHorizontalAlignment(
@@ -392,7 +799,9 @@ public class MazeFrame extends JFrame {
         );
 
         field.setBackground(Theme.TEXT);
+
         field.setForeground(Theme.BACKGROUND);
+
         field.setCaretColor(Theme.BACKGROUND);
 
         field.setBorder(
@@ -407,9 +816,13 @@ public class MazeFrame extends JFrame {
         );
 
         return field;
+
     }
 
-    // Pixel-style difficulty dropdown
+    // ==================================================
+    // DIFFICULTY DROPDOWN
+    // ==================================================
+
     private JComboBox<Difficulty> createDifficultyBox() {
 
         JComboBox<Difficulty> box =
@@ -422,22 +835,76 @@ public class MazeFrame extends JFrame {
         );
 
         box.setBackground(Theme.TEXT);
+
         box.setForeground(Theme.BACKGROUND);
+
         box.setFocusable(false);
+
+        box.setPreferredSize(
+            new Dimension(125, 42)
+        );
+
+        styleComboBox(box);
+
+        return box;
+
+    }
+
+    // ==================================================
+    // ALGORITHM DROPDOWN
+    // ==================================================
+
+    private JComboBox<String> createAlgorithmBox(
+        String[] algorithms
+    ) {
+
+        JComboBox<String> box =
+            new JComboBox<>(algorithms);
+
+        box.setSelectedIndex(0);
+
+        box.setFont(
+            new Font("Monospaced", Font.BOLD, 12)
+        );
+
+        box.setBackground(Theme.TEXT);
+
+        box.setForeground(Theme.BACKGROUND);
+
+        box.setFocusable(false);
+
+        box.setPreferredSize(
+            new Dimension(105, 42)
+        );
+
+        styleComboBox(box);
+
+        return box;
+
+    }
+
+    // ==================================================
+    // COMBOBOX STYLE
+    // ==================================================
+
+    private void styleComboBox(JComboBox<?> box) {
 
         box.setUI(new BasicComboBoxUI() {
 
             @Override
             protected JButton createArrowButton() {
 
-                JButton arrow = new JButton("▼");
+                JButton arrow =
+                    new JButton("▼");
 
                 arrow.setFont(
                     new Font("SansSerif", Font.BOLD, 10)
                 );
 
                 arrow.setForeground(Theme.TEXT);
+
                 arrow.setBackground(Theme.WALL);
+
                 arrow.setFocusPainted(false);
 
                 arrow.setBorder(
@@ -448,7 +915,9 @@ public class MazeFrame extends JFrame {
                 );
 
                 return arrow;
+
             }
+
         });
 
         box.setBorder(
@@ -457,14 +926,12 @@ public class MazeFrame extends JFrame {
             )
         );
 
-        box.setPreferredSize(
-            new Dimension(125, 42)
-        );
-
-        return box;
     }
 
-    // Pixel-style button
+    // ==================================================
+    // BUTTON STYLE
+    // ==================================================
+
     private JButton createButton(String text) {
 
         JButton button = new JButton(text);
@@ -474,13 +941,15 @@ public class MazeFrame extends JFrame {
         );
 
         button.setBackground(Theme.WALL);
+
         button.setForeground(Theme.TEXT);
 
         button.setFocusPainted(false);
+
         button.setContentAreaFilled(false);
+
         button.setOpaque(true);
 
-        // Square borders and block shadow
         button.setBorder(
             BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(
@@ -492,7 +961,7 @@ public class MazeFrame extends JFrame {
                         Theme.STONE
                     ),
                     BorderFactory.createEmptyBorder(
-                        10, 14, 10, 14
+                        10, 8, 10, 8
                     )
                 )
             )
@@ -502,7 +971,6 @@ public class MazeFrame extends JFrame {
             new Cursor(Cursor.HAND_CURSOR)
         );
 
-        // Hover and click effects
         button.addMouseListener(new MouseAdapter() {
 
             @Override
@@ -511,6 +979,7 @@ public class MazeFrame extends JFrame {
                 button.setBackground(
                     Theme.BACKGROUND
                 );
+
             }
 
             @Override
@@ -519,6 +988,7 @@ public class MazeFrame extends JFrame {
                 button.setBackground(
                     Theme.WALL
                 );
+
             }
 
             @Override
@@ -527,6 +997,7 @@ public class MazeFrame extends JFrame {
                 button.setBackground(
                     Theme.STONE
                 );
+
             }
 
             @Override
@@ -534,12 +1005,17 @@ public class MazeFrame extends JFrame {
 
                 button.setBackground(
                     button.contains(e.getPoint())
-                        ? Theme.BACKGROUND
-                        : Theme.WALL
+                    ? Theme.BACKGROUND
+                    : Theme.WALL
                 );
+
             }
+
         });
 
         return button;
+
     }
+
 }
+
